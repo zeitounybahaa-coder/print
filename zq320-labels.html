@@ -296,7 +296,12 @@ function labelZpl(it){
 }
 
 const tearCmd = () => '~TA' + (TEAR < 0 ? '-' + String(-TEAR).padStart(2, '0') : String(TEAR).padStart(3, '0'));
-const allZpl = () => items.length ? tearCmd() + '\n' + items.map(labelZpl).join('\n') : '';
+/* Gap mode: re-send the gap threshold with every job. The ZQ320 accepts
+   sensor.gap.thold 38 but resets it to 50 at power-up (measured 21 Nov), and 50 is too
+   close to the label level on this blue-liner roll -> lost gaps -> blank labels. */
+const GAP_THOLD = qs.get('thold') || '38';
+const prelude = () => MEDIA === 'gap' ? '! U1 setvar "sensor.gap.thold" "' + GAP_THOLD + '"\r\n' : '';
+const allZpl = () => items.length ? prelude() + tearCmd() + '\n' + items.map(labelZpl).join('\n') : '';
 
 /* ---------- UI ---------- */
 function setStatus(text, cls){
