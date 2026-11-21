@@ -154,23 +154,22 @@ const $ = id => document.getElementById(id);
    printer and by how the roll is seated, so it cannot be computed here. These two nudges
    move the whole label via ^LH, 1 mm per tap, and stick per device. */
 let MEDIA = 'length';          // 'gap' once the printer's gap sensor is set up, else fixed length
-/* Always fixed length unless the URL explicitly asks for ?media=gap. Phones that pressed
-   "Set up gap sensing" on 19 Nov remembered 'gap' and fed strings of blank labels (21 Nov).
-   Clear that memory and put Tear back to 12 mm. */
-try {
-  if (localStorage.getItem('zq320.media') === 'gap') {
-    localStorage.setItem('zq320.media', 'length');
-    localStorage.setItem('zq320.tear', '96');
-  }
-} catch (e){}
-let GAPFIX = false; try { GAPFIX = localStorage.getItem('zq320.gapfixed') === '1'; } catch (e){}
-MEDIA = (qs.get('media') === 'gap' || GAPFIX) ? 'gap' : 'length';   // gap only after 'Fix gaps' has run on this phone
-let OX = 0, OY = 0, TEAR = 96;   // 12 mm tear-off feed in fixed-length mode   // TEAR: dots fed past the last label so it clears the tear bar (~TA, max 120)
+/* Gap mode is the default (21 Nov): the printer is calibrated for gap/notch and every gap
+   job re-sends sensor.gap.thold 38, which survives power cycles - confirmed from laptop and
+   from a phone via RawBT, no blanks. Fixed length only if this phone pressed
+   "Back to fixed length" (zq320.mode=length) or the URL says ?media=length. */
+let GAPFIX = true;
+try { if (localStorage.getItem('zq320.mode') === 'length') GAPFIX = false; } catch (e){}
+if (qs.get('media') === 'length') GAPFIX = false;
+if (qs.get('media') === 'gap') GAPFIX = true;
+MEDIA = GAPFIX ? 'gap' : 'length';
+let OX = 0, OY = 0, TEAR = MEDIA === 'gap' ? 32 : 96;   // 12 mm tear-off feed in fixed-length mode   // TEAR: dots fed past the last label so it clears the tear bar (~TA, max 120)
 try {
   OX = parseInt(localStorage.getItem('zq320.ox') || '0', 10) || 0;
   OY = parseInt(localStorage.getItem('zq320.oy') || '0', 10) || 0;
   const t = localStorage.getItem('zq320.tear');
   if (t !== null) TEAR = parseInt(t, 10) || 0;
+  if (MEDIA === 'gap' && t === '96') TEAR = 32;   // old fixed-length default -> 4 mm in gap mode
 } catch (e){}
 
 function showNudge(){
@@ -604,7 +603,7 @@ $('btnGap').onclick = async () => {
     await send('! U1 setvar "sensor.gap.thold" "38"\r\n~TA032\r\n');   // threshold + 4 mm tear
     await new Promise(r => setTimeout(r, 2000));
     MEDIA = 'gap'; TEAR = 32; GAPFIX = true;
-    try { localStorage.setItem('zq320.gapfixed', '1'); localStorage.setItem('zq320.tear', '32'); } catch (e){}
+    try { localStorage.removeItem('zq320.mode'); localStorage.setItem('zq320.tear', '32'); } catch (e){}
     showNudge(); release();
     setStatus('Gaps fixed — print sensor test, then 5 stickers', 'ok');
   } catch (e){ setStatus(e.message || String(e), 'bad'); say('ERROR: ' + (e.message || e)); release(); }
@@ -619,7 +618,7 @@ $('btnLen').onclick = async () => {
     release();
   } catch (e){ say('ERROR: ' + (e.message || e)); release(); }
   MEDIA = 'length'; TEAR = 96; GAPFIX = false;
-  try { localStorage.setItem('zq320.media', 'length'); localStorage.removeItem('zq320.gapfixed'); localStorage.setItem('zq320.tear', '96'); } catch (e){}
+  try { localStorage.setItem('zq320.mode', 'length'); localStorage.setItem('zq320.tear', '96'); } catch (e){}
   showNudge(); setStatus('Fixed length on (40 mm per sticker)', 'ok');
 };
 
