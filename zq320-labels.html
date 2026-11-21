@@ -583,6 +583,11 @@ $('btnDiag').onclick = async () => {
    lands mid-way (~8): web/gap value 2, media/label value 15, label length 320 dots.
    ^SS on the ZQ320 is not confirmed — check with "Print sensor test" afterwards. */
 $('btnGap').onclick = async () => {
+  /* Put THIS PAGE in gap mode first, so it sticks even when the printer can't be reached
+     directly (e.g. a RawBT phone, where Print direct can't connect). */
+  MEDIA = 'gap'; TEAR = 32; GAPFIX = true;
+  try { localStorage.removeItem('zq320.mode'); localStorage.setItem('zq320.tear', '32'); } catch (e){}
+  showNudge();
   try {
     setStatus('Fixing gaps… printer will feed 2–3 labels', 'busy');
     await connect();
@@ -606,7 +611,7 @@ $('btnGap').onclick = async () => {
     try { localStorage.removeItem('zq320.mode'); localStorage.setItem('zq320.tear', '32'); } catch (e){}
     showNudge(); release();
     setStatus('Gaps fixed — print sensor test, then 5 stickers', 'ok');
-  } catch (e){ setStatus(e.message || String(e), 'bad'); say('ERROR: ' + (e.message || e)); release(); }
+  } catch (e){ setStatus('Gap mode is ON for this phone (Tear 4 mm). Printer not reached directly - fine if you print with RawBT.', 'ok'); say('Fix gaps: page set to gap mode; printer step skipped: ' + (e.message || e)); release(); }
 };
 /* Undo gap sensing in the printer too, so the feed button and power-up stop hunting for gaps. */
 $('btnLen').onclick = async () => {
