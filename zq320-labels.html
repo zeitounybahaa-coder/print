@@ -592,7 +592,11 @@ $('btnGap').onclick = async () => {
     await new Promise(r => setTimeout(r, 1500));
     await send('~JC^XA^JUS^XZ\r\n');
     await new Promise(r => setTimeout(r, 8000));          // let the calibration feed finish
-    await send('~TA032\r\n');                            // 4 mm tear
+    /* 21 Nov, measured over Windows serial: after calibration the printer keeps
+       sensor.gap.thold = 50, too close to the label level (~64-77) vs gap (~13) on this
+       blue-liner roll, so it loses count and feeds blanks. 38 = mid-way. Setting it after
+       ~JC (calibration would overwrite it). Confirmed: 5 stickers back to back, no blanks. */
+    await send('! U1 setvar "sensor.gap.thold" "38"\r\n~TA032\r\n');   // threshold + 4 mm tear
     await new Promise(r => setTimeout(r, 2000));
     MEDIA = 'gap'; TEAR = 32; GAPFIX = true;
     try { localStorage.setItem('zq320.gapfixed', '1'); localStorage.setItem('zq320.tear', '32'); } catch (e){}
